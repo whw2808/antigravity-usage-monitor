@@ -19,7 +19,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, posix as pathPosix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -181,21 +181,22 @@ export function resolveNodeExecutable({
   if (env?.USAGE_MONITOR_NODE_PATH) candidates.push(String(env.USAGE_MONITOR_NODE_PATH).trim());
   if (execPath) candidates.push(String(execPath).trim());
 
+  const joinHome = homeDir.startsWith('/') ? pathPosix.join : join;
   candidates.push(
-    join(homeDir, '.local', 'bin', 'node'),
+    joinHome(homeDir, '.local', 'bin', 'node'),
     '/opt/homebrew/bin/node',
     '/usr/local/bin/node',
-    join(homeDir, '.volta', 'bin', 'node'),
-    join(homeDir, '.fnm', 'current', 'bin', 'node'),
-    join(homeDir, '.asdf', 'shims', 'node')
+    joinHome(homeDir, '.volta', 'bin', 'node'),
+    joinHome(homeDir, '.fnm', 'current', 'bin', 'node'),
+    joinHome(homeDir, '.asdf', 'shims', 'node')
   );
 
-  const nvmDir = join(homeDir, '.nvm', 'versions', 'node');
+  const nvmDir = joinHome(homeDir, '.nvm', 'versions', 'node');
   try {
     if (existsSyncFn(nvmDir)) {
       const vers = readdirSyncFn(nvmDir).sort().reverse();
       for (const ver of vers) {
-        candidates.push(join(nvmDir, String(ver), 'bin', 'node'));
+        candidates.push(joinHome(nvmDir, String(ver), 'bin', 'node'));
       }
     }
   } catch {
